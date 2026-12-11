@@ -89,7 +89,8 @@ namespace VoiceGeometry
             string arguments = "-n -filter_threads 1 -thread_queue_size 4 -f rawvideo -pixel_format bgr24 -video_size " +
                 dimensions + " -framerate " + fps + " -i pipe:0 -protocol_whitelist file,pipe -i " + Ffmpeg.Quote(track.MasterPath) +
                 Picture(track, format, fps) + limit + " -pix_fmt yuv420p -colorspace bt709" +
-                " -color_primaries bt709 -color_trc bt709 -c:v libx264 -preset slow -crf 16 -tune film" +
+                " -color_primaries bt709 -color_trc bt709 -c:v libx264 -preset slow -crf 18 -tune film" +
+                " -maxrate 16M -bufsize 32M" +
                 " -x264-params aq-mode=3:aq-strength=0.9 -profile:v high -level:v 4.2" +
                 " -c:a aac -b:a 320k -movflags +faststart -f mp4 " + Ffmpeg.Quote(partial);
             using (var bitmap = new Bitmap(format.Width, format.Height, PixelFormat.Format24bppRgb))
