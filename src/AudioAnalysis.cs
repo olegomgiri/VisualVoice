@@ -6,6 +6,7 @@ namespace VoiceGeometry
     internal struct VoiceFrame
     {
         public double Fundamental, PitchScale, Overtone, Order, Centroid, Presence, Energy, Dynamics, Motion, Auto;
+        public double Seconds;   // время от начала записи, нужно для смены планов в режиме «Кино»
 
         public static VoiceFrame Interpolate(VoiceFrame first, VoiceFrame next, double mix)
         {
@@ -40,8 +41,10 @@ namespace VoiceGeometry
         {
             double index = Number.Clamp(seconds * AudioAnalysis.FramesPerSecond, 0, frames.Length - 1);
             int current = (int)index;
-            if (current == frames.Length - 1) return frames[current];
-            return VoiceFrame.Interpolate(frames[current], frames[current + 1], index - current);
+            VoiceFrame result = current == frames.Length - 1 ? frames[current]
+                : VoiceFrame.Interpolate(frames[current], frames[current + 1], index - current);
+            result.Seconds = Math.Max(0, seconds);
+            return result;
         }
 
         public float[] Overview(int count)

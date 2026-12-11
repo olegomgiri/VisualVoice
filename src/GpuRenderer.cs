@@ -38,7 +38,11 @@ namespace VoiceGeometry
         public static string Failure { get { lock (Gate) return failure; } }
 
         public static bool Handles(VisualMode mode)
-        { return mode == VisualMode.LivingFractal || mode == VisualMode.LivingCymatics; }
+        { return mode >= VisualMode.LivingFractal; }
+
+        // Режим «Кино»: планы сменяют друг друга каждые ShotSeconds с плавным переходом.
+        private static readonly string[] Shots = { "voyage", "fractal", "voyage", "cymatics" };
+        private const double ShotSeconds = 8, FadeSeconds = 1.6;
 
         private readonly Thread thread;
         private readonly BlockingCollection<Action> work = new BlockingCollection<Action>();
@@ -69,7 +73,7 @@ namespace VoiceGeometry
         }
 
         // Рисует кадр и записывает его в bitmap (24 бита, BGR). supersample = 2 сглаживает края при экспорте.
-        public void Render(Bitmap bitmap, VisualSettings settings, VoiceFrame voice, int supersample, double frameSeed)
+        public void Render(Bitmap bitmap, VisualSettings settings, VoiceFrame voice, int supersample, double frameSeed, bool overlay)
         {
             Exception failed = null;
             int width = bitmap.Width, height = bitmap.Height;
@@ -78,7 +82,7 @@ namespace VoiceGeometry
             {
                 work.Add(() =>
                 {
-                    try { Draw(width, height, settings, voice, Math.Max(1, Math.Min(2, supersample)), frameSeed, pixels); }
+                    try { Draw(width, height, settings, voice, Math.Max(1, Math.Min(2, supersample)), frameSeed, overlay, pixels); }
                     catch (Exception error) { failed = error; }
                     done.Set();
                 });
@@ -111,7 +115,7 @@ namespace VoiceGeometry
             Gl.Load();
             Gl.GenVertexArrays(1, out vertexArray);
             Gl.BindVertexArray(vertexArray);
-            foreach (string name in new[] { "fractal", "cymatics", "rays", "blur", "post" })
+            foreach (string name in new[] { "fractal", "cymatics", "voyage", "mix", "rays", "blur", "post" })
                 programs[name] = new ShaderProgram(Shader("common") + Shader(name));
         }
 
@@ -133,14 +137,13 @@ namespace VoiceGeometry
             using (var reader = new StreamReader(stream, Encoding.UTF8)) return reader.ReadToEnd() + "\n";
         }
 
-        private void Draw(int width, int height, VisualSettings settings, VoiceFrame voice, int supersample, double frameSeed, byte[] pixels)
+        private void Draw(int width, int height, VisualSettings settings, VoiceFrame voice, int supersample, double frameSeed, bool overlay, byte[] pixels)
         {
             if (targets == null || targets.Width != width || targets.Height != height || targets.Supersample != supersample)
             {
                 if (targets != null) targets.Dispose();
                 targets = new Targets(width, height, supersample);
             }
-            ShaderProgram scene = programs[settings.Mode == VisualMode.LivingCymatics ? "cymatics" : "fractal"];
             ShaderProgram rays = programs["rays"], blur = programs["blur"], post = programs["post"];
             Colors palette = Colors.All[settings.Palette];
             double time = voice.Motion * (.28 + settings.Speed * 1.9) + (settings.Seed % 97) * .083;
@@ -161,31 +164,54 @@ namespace VoiceGeometry
                 p.Set("uSensitivity", settings.Sensitivity);
                 p.Set("uSeed", settings.Seed % 1000);
                 p.Set("uFollow", settings.FollowColor ? 1 : 0);
+                p.Set("uOverlay", overlay ? 1 : 0);
                 p.Set("uDark", palette.Dark); p.Set("uSide", palette.Side); p.Set("uBody", palette.Body);
                 p.Set("uLight", palette.Light); p.Set("uAlt", palette.Alternate);
             };
 
-            // 1. Сцена в высоком разрешении (HDR).
-            scene.Use(); common(scene);
-            targets.Scene.Bind();
-            scene.Set("uRes", targets.Scene.Width, targets.Scene.Height);
-            Gl.glDrawArrays(Gl.TRIANGLES, 0, 3);
+            // 1. Сцена в высоком разрешении (HDR). В режиме «Кино» на переходе рисуются два плана и смешиваются.
+            Target picture = targets.Scene;
+            if (settings.Mode == VisualMode.Cinema)
+            {
+                int shot = (int)Math.Floor(voice.Seconds / ShotSeconds);
+                double within = voice.Seconds - shot * ShotSeconds;
+                DrawScene(programs[Shots[shot % Shots.Length]], common, targets.Scene, within / ShotSeconds);
+                double fade = Number.Smooth((within - (ShotSeconds - FadeSeconds)) / FadeSeconds);
+                if (fade > 0)
+                {
+                    DrawScene(programs[Shots[(shot + 1) % Shots.Length]], common, targets.SceneB, (within - ShotSeconds) / ShotSeconds);
+                    ShaderProgram mix = programs["mix"];
+                    mix.Use(); common(mix);
+                    targets.SceneMix.Bind();
+                    mix.Set("uRes", targets.SceneMix.Width, targets.SceneMix.Height);
+                    mix.Set("uMix", fade);
+                    targets.Scene.Sample(0); mix.SetSampler("uSceneA", 0);
+                    targets.SceneB.Sample(1); mix.SetSampler("uSceneB", 1);
+                    Gl.glDrawArrays(Gl.TRIANGLES, 0, 3);
+                    picture = targets.SceneMix;
+                }
+            }
+            else
+            {
+                string name = settings.Mode == VisualMode.LivingCymatics ? "cymatics" : settings.Mode == VisualMode.Voyage ? "voyage" : "fractal";
+                DrawScene(programs[name], common, targets.Scene, 0);
+            }
             // 2. Лучи света из яркой маски.
             rays.Use(); common(rays);
             targets.Rays.Bind();
             rays.Set("uRes", targets.Rays.Width, targets.Rays.Height);
-            targets.Scene.Sample(0); rays.SetSampler("uSource", 0);
+            picture.Sample(0); rays.SetSampler("uSource", 0);
             Gl.glDrawArrays(Gl.TRIANGLES, 0, 3);
             // 3. Свечение: размытие в двух масштабах.
             blur.Use(); common(blur);
-            Blur(blur, targets.Scene, targets.Bloom1, .35);
+            Blur(blur, picture, targets.Bloom1, .35);
             Blur(blur, targets.Bloom1[1], targets.Bloom2, 0);
             // 4. Итоговый кадр: свечение, лучи, тональная кривая, дизеринг.
             post.Use(); common(post);
             targets.Output.Bind();
             post.Set("uRes", width, height);
             post.Set("uFrame", frameSeed);
-            targets.Scene.Sample(0); post.SetSampler("uScene", 0);
+            picture.Sample(0); post.SetSampler("uScene", 0);
             targets.Bloom1[1].Sample(1); post.SetSampler("uBloom1", 1);
             targets.Bloom2[1].Sample(2); post.SetSampler("uBloom2", 2);
             targets.Rays.Sample(3); post.SetSampler("uRays", 3);
@@ -197,6 +223,15 @@ namespace VoiceGeometry
             finally { pin.Free(); }
             int error = Gl.glGetError();
             if (error != 0) throw new InvalidOperationException("OpenGL вернул ошибку 0x" + error.ToString("X"));
+        }
+
+        private static void DrawScene(ShaderProgram scene, Action<ShaderProgram> common, Target target, double dolly)
+        {
+            scene.Use(); common(scene);
+            target.Bind();
+            scene.Set("uRes", target.Width, target.Height);
+            scene.Set("uDolly", dolly);
+            Gl.glDrawArrays(Gl.TRIANGLES, 0, 3);
         }
 
         private static void Blur(ShaderProgram blur, Target source, Target[] chain, double threshold)
@@ -333,6 +368,7 @@ namespace VoiceGeometry
         {
             public readonly int Width, Height, Supersample;
             public readonly Target Scene, Rays, Output;
+            private Target sceneB, sceneMix;
             public readonly Target[] Bloom1, Bloom2;
 
             public Targets(int width, int height, int supersample)
@@ -345,9 +381,15 @@ namespace VoiceGeometry
                 Output = new Target(width, height, false);
             }
 
+            // Буферы второго плана создаются только для режима «Кино».
+            public Target SceneB { get { return sceneB ?? (sceneB = new Target(Scene.Width, Scene.Height, true)); } }
+            public Target SceneMix { get { return sceneMix ?? (sceneMix = new Target(Scene.Width, Scene.Height, true)); } }
+
             public void Dispose()
             {
                 Scene.Dispose(); Rays.Dispose(); Output.Dispose();
+                if (sceneB != null) sceneB.Dispose();
+                if (sceneMix != null) sceneMix.Dispose();
                 foreach (Target t in Bloom1) t.Dispose();
                 foreach (Target t in Bloom2) t.Dispose();
             }

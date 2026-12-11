@@ -59,7 +59,7 @@ void main()
     power = 3.4 + clamp(form * .55, 0., 7.) + 1.1 * sin(uTime * .13) + .5 * sin(uTime * .31 + 1.7) + .8 * uDynamics;
     float live = uPresence * (.35 + .65 * uEnergy);
 
-    float dist = 4.7 - .25 * uPitch - .1 * uEnergy + .15 * sin(uTime * .05);
+    float dist = 4.7 - 1.7 * smoothstep(0., 1., uDolly) - .25 * uPitch - .1 * uEnergy + .15 * sin(uTime * .05);
     mat3 orbit = rotY(uTime * .14) * rotX(.42 + .3 * sin(uTime * .083));
     vec3 ro = orbit * vec3(0, 0, -dist);
     vec3 rd = orbit * normalize(vec3(sv * .62, 1.75));

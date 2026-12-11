@@ -30,7 +30,7 @@ namespace VoiceGeometry
             int frameCount = (int)Math.Ceiling((track.Preview.Length / (long)AudioTrack.BytesPerSampleFrame) * fps /
                 (double)AudioTrack.PreviewRate);
             int total = frameCount * formats.Count;
-            using (var scene = new Scene { Supersample = 2 })
+            using (var scene = new Scene { Supersample = 2, Overlay = track.VideoPath != null })
             {
                 for (int i = 0; i < formats.Count; i++)
                 {
@@ -85,7 +85,7 @@ namespace VoiceGeometry
             string dimensions = format.Width + "x" + format.Height;
             string arguments = "-n -filter_threads 1 -thread_queue_size 4 -f rawvideo -pixel_format bgr24 -video_size " +
                 dimensions + " -framerate " + fps + " -i pipe:0 -protocol_whitelist file,pipe -i " + Ffmpeg.Quote(track.MasterPath) +
-                " -map 0:v:0 -map 1:a:0 -vf scale=out_color_matrix=bt709 -pix_fmt yuv420p -colorspace bt709" +
+                Picture(track, format, fps) + " -pix_fmt yuv420p -colorspace bt709" +
                 " -color_primaries bt709 -color_trc bt709 -c:v libx264 -preset slow -crf 16 -tune film" +
                 " -x264-params aq-mode=3:aq-strength=0.9 -profile:v high -level:v 4.2" +
                 " -c:a aac -b:a 320k -movflags +faststart -f mp4 " + Ffmpeg.Quote(partial);
@@ -134,6 +134,17 @@ namespace VoiceGeometry
                     throw;
                 }
             }
+        }
+
+        // Без видео в исходнике графика идёт как есть. С видео графика смешивается с ним режимом «экран»:
+        // тёмные места остаются прозрачными, светящиеся фракталы ложатся поверх людей.
+        private static string Picture(AudioTrack track, VideoFormat format, int fps)
+        {
+            if (track.VideoPath == null) return " -map 0:v:0 -map 1:a:0 -vf scale=out_color_matrix=bt709";
+            string size = format.Width + ":" + format.Height;
+            return " -i " + Ffmpeg.Quote(track.VideoPath) + " -filter_complex \"[2:v:0]scale=" + size +
+                ":force_original_aspect_ratio=increase,crop=" + size + ",setsar=1,fps=" + fps + ",format=gbrp[bg];" +
+                "[0:v]format=gbrp[fx];[bg][fx]blend=all_mode=screen,scale=out_color_matrix=bt709[v]\" -map \"[v]\" -map 1:a:0";
         }
 
         private static void CopyFrame(Bitmap bitmap, byte[] buffer)

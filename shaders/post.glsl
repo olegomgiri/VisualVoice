@@ -21,6 +21,8 @@ void main()
     col = aces(col * .95);
     col *= 1. - .55 * pow(length(c * vec2(1., uRes.y / uRes.x * .6 + .4)), 2.2);
     col = pow(col, vec3(1. / 2.2));
+    // Для наложения поверх видео опускаем чёрную точку: тёмный фон станет прозрачным при смешивании «экран».
+    col = mix(col, max(col - .07, 0.) / .93, uOverlay);
     // Треугольный шум в 1/255 убирает ступеньки на тёмных градиентах после сжатия.
     vec2 seed = gl_FragCoord.xy + fract(uFrame * .618) * 97.;
     float n = hash12(seed) + hash12(seed + 31.7) - 1.;

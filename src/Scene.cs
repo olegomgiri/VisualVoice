@@ -117,6 +117,8 @@ namespace VoiceGeometry
         private int lastPalette = -1, gpuFrames;
         // 2 = рендер сцены в двойном разрешении и сглаживание при уменьшении (для экспорта).
         public int Supersample = 1;
+        // true: кадр будет наложен поверх видео, фон делается чёрным.
+        public bool Overlay;
         private static readonly VisualMode[] Sequence = { VisualMode.Mandala, VisualMode.Chladni,
             VisualMode.Water, VisualMode.Particles, VisualMode.Organic, VisualMode.Fractal };
 
@@ -133,7 +135,7 @@ namespace VoiceGeometry
                         if (gpuFrame != null) gpuFrame.Dispose();
                         gpuFrame = new Bitmap(width, height, PixelFormat.Format24bppRgb);
                     }
-                    gpu.Render(gpuFrame, settings, voice, Supersample, ++gpuFrames % 4096);
+                    gpu.Render(gpuFrame, settings, voice, Supersample, ++gpuFrames % 4096, Overlay);
                     g.CompositingMode = CompositingMode.SourceCopy;
                     g.DrawImageUnscaled(gpuFrame, 0, 0);
                     g.CompositingMode = CompositingMode.SourceOver;
@@ -142,7 +144,8 @@ namespace VoiceGeometry
                 }
                 // Без видеокарты показываем ближайший режим, нарисованный процессором.
                 settings = settings.Copy();
-                settings.Mode = settings.Mode == VisualMode.LivingCymatics ? VisualMode.Chladni : VisualMode.Fractal;
+                settings.Mode = settings.Mode == VisualMode.LivingCymatics ? VisualMode.Chladni
+                    : settings.Mode == VisualMode.Cinema ? VisualMode.Auto : VisualMode.Fractal;
             }
             EnsureBackdrop(width, height, settings.Palette);
             g.DrawImageUnscaled(backdrop, 0, 0);
