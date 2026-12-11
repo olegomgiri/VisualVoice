@@ -113,14 +113,37 @@ namespace VoiceGeometry
         private readonly Particles particles = new Particles();
         private readonly Atmosphere atmosphere = new Atmosphere();
         private readonly ExtendedModes extended = new ExtendedModes();
-        private Bitmap backdrop;
-        private int lastPalette = -1;
+        private Bitmap backdrop, gpuFrame;
+        private int lastPalette = -1, gpuFrames;
+        // 2 = рендер сцены в двойном разрешении и сглаживание при уменьшении (для экспорта).
+        public int Supersample = 1;
         private static readonly VisualMode[] Sequence = { VisualMode.Mandala, VisualMode.Chladni,
             VisualMode.Water, VisualMode.Particles, VisualMode.Organic, VisualMode.Fractal };
 
         public void Draw(Graphics g, int width, int height, VisualSettings settings, VoiceFrame voice, Logo logo)
         {
             if (width <= 0 || height <= 0) return;
+            if (GpuRenderer.Handles(settings.Mode))
+            {
+                GpuRenderer gpu = GpuRenderer.Shared;
+                if (gpu != null)
+                {
+                    if (gpuFrame == null || gpuFrame.Width != width || gpuFrame.Height != height)
+                    {
+                        if (gpuFrame != null) gpuFrame.Dispose();
+                        gpuFrame = new Bitmap(width, height, PixelFormat.Format24bppRgb);
+                    }
+                    gpu.Render(gpuFrame, settings, voice, Supersample, ++gpuFrames % 4096);
+                    g.CompositingMode = CompositingMode.SourceCopy;
+                    g.DrawImageUnscaled(gpuFrame, 0, 0);
+                    g.CompositingMode = CompositingMode.SourceOver;
+                    if (logo != null) logo.Draw(g, width, height);
+                    return;
+                }
+                // Без видеокарты показываем ближайший режим, нарисованный процессором.
+                settings = settings.Copy();
+                settings.Mode = settings.Mode == VisualMode.LivingCymatics ? VisualMode.Chladni : VisualMode.Fractal;
+            }
             EnsureBackdrop(width, height, settings.Palette);
             g.DrawImageUnscaled(backdrop, 0, 0);
             g.SmoothingMode = SmoothingMode.AntiAlias;
@@ -202,7 +225,7 @@ namespace VoiceGeometry
             }
         }
 
-        public void Dispose() { if (backdrop != null) backdrop.Dispose(); }
+        public void Dispose() { if (backdrop != null) backdrop.Dispose(); if (gpuFrame != null) gpuFrame.Dispose(); }
     }
 
     internal sealed class Atmosphere

@@ -30,7 +30,7 @@ namespace VoiceGeometry
             int frameCount = (int)Math.Ceiling((track.Preview.Length / (long)AudioTrack.BytesPerSampleFrame) * fps /
                 (double)AudioTrack.PreviewRate);
             int total = frameCount * formats.Count;
-            using (var scene = new Scene())
+            using (var scene = new Scene { Supersample = 2 })
             {
                 for (int i = 0; i < formats.Count; i++)
                 {
@@ -86,7 +86,8 @@ namespace VoiceGeometry
             string arguments = "-n -filter_threads 1 -thread_queue_size 4 -f rawvideo -pixel_format bgr24 -video_size " +
                 dimensions + " -framerate " + fps + " -i pipe:0 -protocol_whitelist file,pipe -i " + Ffmpeg.Quote(track.MasterPath) +
                 " -map 0:v:0 -map 1:a:0 -vf scale=out_color_matrix=bt709 -pix_fmt yuv420p -colorspace bt709" +
-                " -color_primaries bt709 -color_trc bt709 -c:v libx264 -preset veryfast -crf 18 -threads:v 2" +
+                " -color_primaries bt709 -color_trc bt709 -c:v libx264 -preset slow -crf 16 -tune film" +
+                " -x264-params aq-mode=3:aq-strength=0.9 -profile:v high -level:v 4.2" +
                 " -c:a aac -b:a 320k -movflags +faststart -f mp4 " + Ffmpeg.Quote(partial);
             using (var bitmap = new Bitmap(format.Width, format.Height, PixelFormat.Format24bppRgb))
             using (var drawing = Graphics.FromImage(bitmap))

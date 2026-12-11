@@ -12,6 +12,10 @@ $sources = @(Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'src') -Filter 
 $options = @('/nologo', '/utf8output', '/codepage:65001', '/langversion:5', '/platform:x64', '/optimize+', '/warn:4',
     '/reference:System.Drawing.dll', '/reference:System.Windows.Forms.dll', '/reference:System.Xml.dll',
     '/reference:System.Runtime.Serialization.dll')
+# Шейдеры видеокарты встраиваются в EXE, отдельные файлы рядом с программой не нужны.
+foreach ($shader in Get-ChildItem -LiteralPath (Join-Path $PSScriptRoot 'shaders') -Filter '*.glsl' -File) {
+    $options += ('/resource:' + $shader.FullName + ',shaders.' + $shader.Name)
+}
 
 if ($Checks) {
     $sources += Join-Path $PSScriptRoot 'tests\Checks.cs'
