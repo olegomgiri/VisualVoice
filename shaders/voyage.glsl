@@ -42,6 +42,8 @@ void main()
     vec3 fw = normalize(ta - ro), rt = normalize(cross(fw, vec3(sin(uTime * .03) * .2, 1, 0))), up = cross(rt, fw);
     vec3 rd = normalize(uv.x * rt + uv.y * up + 1.6 * fw);
 
+    // Насколько камера близко к стенке: вплотную весь кадр занят светящейся поверхностью и пересвечен.
+    float clearance = smoothstep(.0, .12, de(ro));
     float pixel = 1. / min(uRes.x, uRes.y);
     float t = .01, hit = 0., glow = 0.;
     for (int i = 0; i < 160; i++)
@@ -82,7 +84,8 @@ void main()
     }
     col += palette(.6) * glow * (.3 + 1.2 * uGlow) * live;
     col += motes(uv, uTime, mix(uLight, uBody, .5)) * (.2 + .6 * live);
-    col = col / (1. + .35 * max(dot(col, vec3(.33)) - .8, 0.));   // мягкий потолок яркости
+    col *= mix(.45, 1., clearance);
+    col = col / (1. + .6 * max(dot(col, vec3(.33)) - .6, 0.));   // мягкий потолок яркости
     float bright = dot(col, vec3(.33));
     fragColor = vec4(col * (.6 + .9 * uBright), clamp(bright - .5, 0., 1.) * .15);
 }
