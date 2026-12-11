@@ -83,9 +83,12 @@ namespace VoiceGeometry
             VisualSettings settings, Logo logo, VideoFormat format, int fps, int frameCount, CancellationToken token, Action<int> progress)
         {
             string dimensions = format.Width + "x" + format.Height;
+            // Видео в исходнике бывает длиннее звука: без ограничения ролик продолжился бы с застывшей графикой и тишиной.
+            string limit = track.VideoPath == null ? "" : " -t " +
+                (frameCount / (double)fps).ToString("0.######", System.Globalization.CultureInfo.InvariantCulture);
             string arguments = "-n -filter_threads 1 -thread_queue_size 4 -f rawvideo -pixel_format bgr24 -video_size " +
                 dimensions + " -framerate " + fps + " -i pipe:0 -protocol_whitelist file,pipe -i " + Ffmpeg.Quote(track.MasterPath) +
-                Picture(track, format, fps) + " -pix_fmt yuv420p -colorspace bt709" +
+                Picture(track, format, fps) + limit + " -pix_fmt yuv420p -colorspace bt709" +
                 " -color_primaries bt709 -color_trc bt709 -c:v libx264 -preset slow -crf 16 -tune film" +
                 " -x264-params aq-mode=3:aq-strength=0.9 -profile:v high -level:v 4.2" +
                 " -c:a aac -b:a 320k -movflags +faststart -f mp4 " + Ffmpeg.Quote(partial);

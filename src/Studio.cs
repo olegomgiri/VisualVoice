@@ -116,6 +116,7 @@ namespace VoiceGeometry
         private Control Header()
         {
             var head = Table(5, 1, Theme.Page);
+            head.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             head.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 54));
             head.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 351));
             head.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
@@ -166,7 +167,7 @@ namespace VoiceGeometry
             card.Controls.Add(top, 0, 0);
             Add(card, preview, 0, 1);
             var transport = Table(3, 1, Theme.Card);
-            transport.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 82));
+            transport.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 96));
             transport.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             transport.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 91));
             Add(transport, play, 0, 0, new Padding(0, 6, 8, 3));
@@ -240,7 +241,7 @@ namespace VoiceGeometry
                 var block = Table(2, 2, Theme.Card);
                 block.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
                 block.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 54));
-                block.RowStyles.Add(new RowStyle(SizeType.Absolute, 17));
+                block.RowStyles.Add(new RowStyle(SizeType.Absolute, 20));
                 block.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
                 var metric = Theme.Label("0%", Theme.Small, Theme.Accent, ContentAlignment.MiddleRight);
                 Add(block, Theme.Label(TuningNames[i], Theme.Small, Theme.Text, ContentAlignment.MiddleLeft), 0, 0);
@@ -248,7 +249,7 @@ namespace VoiceGeometry
                 Add(block, slider, 0, 1);
                 block.SetColumnSpan(slider, 2);
                 slider.ValueChanged += (s, e) => { metric.Text = slider.Value + "%"; ReadControls(); };
-                Row(body, block, 34);
+                Row(body, block, 37);
             }
             Row(body, logoButton, 37, new Padding(0, 5, 0, 0));
             logoButton.Click += (s, e) => EditLogo();

@@ -75,10 +75,13 @@ void main()
         float fres = pow(1. - clamp(dot(n, -rd), 0., 1.), 4.);
         surf = mix(surf, uDark * .6 + mix(uBody, uLight, .5) * (fres * .9 + spec * 1.5) + palette(.5) * .05, smooth_);      // золото разгорается от голоса
         surf += mix(uSide, uAlt, .5) * pow(1. - clamp(dot(n, -rd), 0., 1.), 3.) * .25 * occ;
+        // Если камера проходит вплотную к стенке, не даём кадру залиться светом.
+        surf *= mix(.25, 1., smoothstep(.03, .35, t));
         col = mix(fogCol, surf, exp(-.09 * t * t));
     }
     col += palette(.6) * glow * (.3 + 1.2 * uGlow) * live;
     col += motes(uv, uTime, mix(uLight, uBody, .5)) * (.2 + .6 * live);
+    col = col / (1. + .35 * max(dot(col, vec3(.33)) - .8, 0.));   // мягкий потолок яркости
     float bright = dot(col, vec3(.33));
     fragColor = vec4(col * (.6 + .9 * uBright), clamp(bright - .5, 0., 1.) * .15);
 }

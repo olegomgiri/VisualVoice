@@ -34,7 +34,7 @@ void main()
 
     float yaw = uTime * .05;
     float camDist = 2.9 - 1.5 * smoothstep(0., 1., uDolly);
-    float tilt = .62 + .05 * sin(uTime * .07);
+    float tilt = .62 + .05 * sin(uTime * .07) + .25 * smoothstep(0., 1., uDolly);   // в «Кино» камера поднимается над диском
     vec3 ro = vec3(sin(yaw) * cos(tilt), sin(tilt), -cos(yaw) * cos(tilt)) * camDist;
     vec3 target = vec3(0, -.12 - .1 * portrait, 0);
     vec3 fw = normalize(target - ro), rt = normalize(cross(vec3(0, 1, 0), fw)), up = cross(fw, rt);
@@ -53,6 +53,10 @@ void main()
         vec2 q = p.xz * (1.08 + .12 * (1. - uPitch)) * (1. - .04 * uEnergy);
         float r = length(q);
         float disc = 1. - smoothstep(.97, 1., r);
+        // Вокруг диска тёмная вода: рябь расходится от диска и отражает его свет, кадр не пустеет.
+        float wave = sin(r * 26. - uTime * 1.6) * exp(-(r - 1.) * 1.2);
+        vec3 water = uDark * .5 + palette(.55) * (.5 + .5 * wave) * .12 * exp(-(r - 1.) * 1.5) * (.4 + live);
+        col = mix(col, water + col * .3, smoothstep(1., 1.08, r) * exp(-t * .15));
         if (r < 1.06)
         {
             float s = sandAt(q, form, width);
