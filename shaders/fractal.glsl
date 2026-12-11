@@ -41,6 +41,7 @@ float softShadow(vec3 ro, vec3 rd)
     float res = 1., t = .01;
     for (int i = 0; i < 24; i++)
     {
+        if (float(i) > 24. * uQuality) break;
         float h = bulb(ro + rd * t);
         res = min(res, 10. * h / t);
         t += clamp(h, .01, .12);
@@ -77,6 +78,7 @@ void main()
     float pixel = 1. / min(uRes.x, uRes.y);
     for (int i = 0; i < 170; i++)
     {
+        if (float(i) > 170. * uQuality) break;
         vec3 p = ro + rd * t;
         float d = bulb(p);
         glow += exp(-d * 30.) * .006;

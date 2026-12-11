@@ -165,6 +165,7 @@ namespace VoiceGeometry
                 p.Set("uSeed", settings.Seed % 1000);
                 p.Set("uFollow", settings.FollowColor ? 1 : 0);
                 p.Set("uOverlay", overlay ? 1 : 0);
+                p.Set("uQuality", supersample > 1 ? 1 : .55);
                 p.Set("uDark", palette.Dark); p.Set("uSide", palette.Side); p.Set("uBody", palette.Body);
                 p.Set("uLight", palette.Light); p.Set("uAlt", palette.Alternate);
             };

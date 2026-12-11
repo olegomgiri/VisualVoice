@@ -46,6 +46,7 @@ void main()
     float t = .01, hit = 0., glow = 0.;
     for (int i = 0; i < 160; i++)
     {
+        if (float(i) > 160. * uQuality) break;
         float d = de(ro + rd * t);
         glow += exp(-d * 120.) * .008;
         if (d < .4 * pixel * t) { hit = 1.; break; }

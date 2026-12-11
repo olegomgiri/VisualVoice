@@ -16,6 +16,7 @@ uniform float uSensitivity;
 uniform float uFollow;    // 1 = цвет следует за спектром
 uniform vec3  uDark, uSide, uBody, uLight, uAlt;
 uniform float uDolly;     // 0..1: ход камеры внутри текущего плана в режиме «Кино»
+uniform float uQuality;   // 1 = экспорт, меньше = быстрый предпросмотр (меньше шагов луча)
 uniform float uOverlay;   // 1 = картинка накладывается поверх видео (чёрный фон)
 
 const float PI = 3.14159265359;

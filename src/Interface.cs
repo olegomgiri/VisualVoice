@@ -113,6 +113,8 @@ namespace VoiceGeometry
         private readonly Scene scene = new Scene();
         private Bitmap frame;
         private bool dirty = true;
+        // Доля разрешения для режимов на видеокарте: подстраивается, чтобы предпросмотр шёл плавно на слабой видеокарте.
+        private double gpuScale = .7;
         public VideoFormat Format = VideoFormat.Portrait;
         public VisualSettings Settings = new VisualSettings();
         public VoiceFrame Voice = VoiceFrame.Demo();
@@ -137,6 +139,8 @@ namespace VoiceGeometry
             int w = (int)Math.Round(fit * Format.Width), h = (int)Math.Round(fit * Format.Height);
             int x = (Width - w) / 2, y = (Height - h) / 2;
             double render = Math.Min(fit, 768.0 / Math.Max(Format.Width, Format.Height));
+            bool gpu = GpuRenderer.Handles(Settings.Mode);
+            if (gpu) render *= gpuScale;
             int rw = Math.Max(1, (int)Math.Round(render * Format.Width));
             int rh = Math.Max(1, (int)Math.Round(render * Format.Height));
             if (frame == null || frame.Width != rw || frame.Height != rh)
@@ -147,9 +151,17 @@ namespace VoiceGeometry
             }
             if (dirty)
             {
+                var clock = System.Diagnostics.Stopwatch.StartNew();
                 using (Graphics canvas = Graphics.FromImage(frame))
                     scene.Draw(canvas, rw, rh, Settings, Voice, Logo);
                 dirty = false;
+                if (gpu)
+                {
+                    // Цель около 25 кадров в секунду: медленный кадр уменьшает разрешение, быстрый увеличивает.
+                    double ms = clock.Elapsed.TotalMilliseconds;
+                    if (ms > 40) gpuScale = Math.Max(.3, gpuScale * .85);
+                    else if (ms < 18) gpuScale = Math.Min(1, gpuScale * 1.05);
+                }
             }
             if (w == rw && h == rh) e.Graphics.DrawImageUnscaled(frame, x, y);
             else

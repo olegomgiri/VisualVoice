@@ -41,7 +41,7 @@ def voice(t):
     return dict(uEnergy=float(feat['energy'][i]),uPresence=float(feat['presence'][i]),uOvertone=float(feat['overtone'][i]),
                 uPitch=float(feat['pitch'][i]),uCentroid=float(feat['centroid'][i]),uDynamics=float(min(1,feat['dynamics'][i])))
 pal = PAL[a.palette]
-common = dict(uDetail=.72,uGlow=.6,uBright=.75,uDensity=.6,uSeed=17.,uSensitivity=.54,uFollow=1.,
+common = dict(uQuality=1.,uDetail=.72,uGlow=.6,uBright=.75,uDensity=.6,uSeed=17.,uSensitivity=.54,uFollow=1.,
               uDark=lin(pal[0]),uSide=lin(pal[1]),uBody=lin(pal[2]),uLight=lin(pal[3]),uAlt=lin(pal[4]))
 motion = 0.
 def frame(t, n):
