@@ -72,8 +72,8 @@ namespace VoiceGeometry
             if (startup != null) throw new NotSupportedException("Рендер на видеокарте недоступен: " + startup.Message, startup);
         }
 
-        // Рисует кадр и записывает его в bitmap (24 бита, BGR). supersample = 2 сглаживает края при экспорте.
-        public void Render(Bitmap bitmap, VisualSettings settings, VoiceFrame voice, int supersample, double frameSeed, bool overlay)
+        // Рисует кадр и записывает его в bitmap (24 бита, BGR). supersample > 1 сглаживает края при экспорте.
+        public void Render(Bitmap bitmap, VisualSettings settings, VoiceFrame voice, double supersample, double frameSeed, bool overlay)
         {
             Exception failed = null;
             int width = bitmap.Width, height = bitmap.Height;
@@ -82,7 +82,7 @@ namespace VoiceGeometry
             {
                 work.Add(() =>
                 {
-                    try { Draw(width, height, settings, voice, Math.Max(1, Math.Min(2, supersample)), frameSeed, overlay, pixels); }
+                    try { Draw(width, height, settings, voice, Math.Max(1.0, Math.Min(2.0, supersample)), frameSeed, overlay, pixels); }
                     catch (Exception error) { failed = error; }
                     done.Set();
                 });
@@ -137,7 +137,7 @@ namespace VoiceGeometry
             using (var reader = new StreamReader(stream, Encoding.UTF8)) return reader.ReadToEnd() + "\n";
         }
 
-        private void Draw(int width, int height, VisualSettings settings, VoiceFrame voice, int supersample, double frameSeed, bool overlay, byte[] pixels)
+        private void Draw(int width, int height, VisualSettings settings, VoiceFrame voice, double supersample, double frameSeed, bool overlay, byte[] pixels)
         {
             if (targets == null || targets.Width != width || targets.Height != height || targets.Supersample != supersample)
             {
@@ -370,15 +370,16 @@ namespace VoiceGeometry
 
         private sealed class Targets : IDisposable
         {
-            public readonly int Width, Height, Supersample;
+            public readonly int Width, Height;
+            public readonly double Supersample;
             public readonly Target Scene, Rays, Output;
             private Target sceneB, sceneMix;
             public readonly Target[] Bloom1, Bloom2;
 
-            public Targets(int width, int height, int supersample)
+            public Targets(int width, int height, double supersample)
             {
                 Width = width; Height = height; Supersample = supersample;
-                Scene = new Target(width * supersample, height * supersample, true);
+                Scene = new Target((int)Math.Round(width * supersample), (int)Math.Round(height * supersample), true);
                 Rays = new Target(width / 2, height / 2, true);
                 Bloom1 = new[] { new Target(width / 4, height / 4, true), new Target(width / 4, height / 4, true) };
                 Bloom2 = new[] { new Target(width / 8, height / 8, true), new Target(width / 8, height / 8, true) };

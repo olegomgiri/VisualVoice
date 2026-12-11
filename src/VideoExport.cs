@@ -30,7 +30,7 @@ namespace VoiceGeometry
             int frameCount = (int)Math.Ceiling((track.Preview.Length / (long)AudioTrack.BytesPerSampleFrame) * fps /
                 (double)AudioTrack.PreviewRate);
             int total = frameCount * formats.Count;
-            using (var scene = new Scene { Supersample = 2, Overlay = track.VideoPath != null })
+            using (var scene = new Scene { Supersample = 1.5, Overlay = track.VideoPath != null })
             {
                 for (int i = 0; i < formats.Count; i++)
                 {

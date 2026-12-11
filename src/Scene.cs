@@ -116,7 +116,7 @@ namespace VoiceGeometry
         private Bitmap backdrop, gpuFrame;
         private int lastPalette = -1, gpuFrames;
         // 2 = рендер сцены в двойном разрешении и сглаживание при уменьшении (для экспорта).
-        public int Supersample = 1;
+        public double Supersample = 1;
         // true: кадр будет наложен поверх видео, фон делается чёрным.
         public bool Overlay;
         private static readonly VisualMode[] Sequence = { VisualMode.Mandala, VisualMode.Chladni,
