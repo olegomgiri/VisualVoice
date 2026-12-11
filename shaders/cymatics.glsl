@@ -33,7 +33,7 @@ void main()
     float width = .05 + .05 * (1. - uDetail);
 
     float yaw = uTime * .05;
-    float camDist = 2.9 - 1.4 * smoothstep(0., 1., uDolly);
+    float camDist = 2.9 - 1.5 * smoothstep(0., 1., uDolly);
     float tilt = .62 + .05 * sin(uTime * .07);
     vec3 ro = vec3(sin(yaw) * cos(tilt), sin(tilt), -cos(yaw) * cos(tilt)) * camDist;
     vec3 target = vec3(0, -.12 - .1 * portrait, 0);

@@ -175,11 +175,11 @@ namespace VoiceGeometry
             {
                 int shot = (int)Math.Floor(voice.Seconds / ShotSeconds);
                 double within = voice.Seconds - shot * ShotSeconds;
-                DrawScene(programs[Shots[shot % Shots.Length]], common, targets.Scene, within / ShotSeconds);
+                DrawScene(programs[Shots[shot % Shots.Length]], common, targets.Scene, Dolly(within));
                 double fade = Number.Smooth((within - (ShotSeconds - FadeSeconds)) / FadeSeconds);
                 if (fade > 0)
                 {
-                    DrawScene(programs[Shots[(shot + 1) % Shots.Length]], common, targets.SceneB, (within - ShotSeconds) / ShotSeconds);
+                    DrawScene(programs[Shots[(shot + 1) % Shots.Length]], common, targets.SceneB, Dolly(within - ShotSeconds));
                     ShaderProgram mix = programs["mix"];
                     mix.Use(); common(mix);
                     targets.SceneMix.Bind();
@@ -224,6 +224,9 @@ namespace VoiceGeometry
             int error = Gl.glGetError();
             if (error != 0) throw new InvalidOperationException("OpenGL вернул ошибку 0x" + error.ToString("X"));
         }
+
+        // Камера в плане «Кино» стартует уже близко (0,4) и продолжает наезд до конца плана.
+        private static double Dolly(double within) { return .4 + .6 * Number.Clamp(within / ShotSeconds, -1, 1); }
 
         private static void DrawScene(ShaderProgram scene, Action<ShaderProgram> common, Target target, double dolly)
         {
