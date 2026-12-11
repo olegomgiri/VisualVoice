@@ -53,6 +53,23 @@ namespace VoiceGeometry
             });
         }
 
+        // Есть ли в файле настоящая видеодорожка (обложка MP3 не считается).
+        public static bool HasVideo(string executable, string path)
+        {
+            var info = new ProcessStartInfo(executable, "-hide_banner -nostdin -i " + Quote(path))
+            {
+                UseShellExecute = false, CreateNoWindow = true, RedirectStandardError = true, StandardErrorEncoding = Encoding.UTF8
+            };
+            using (Process process = Process.Start(info))
+            {
+                string text = process.StandardError.ReadToEnd();
+                process.WaitForExit();
+                foreach (string line in text.Split('\n'))
+                    if (line.Contains("Stream #") && line.Contains("Video:") && !line.Contains("attached pic")) return true;
+                return false;
+            }
+        }
+
         public static void Kill(Process process)
         {
             try { if (!process.HasExited) process.Kill(); }
@@ -81,13 +98,16 @@ namespace VoiceGeometry
         public const int MaximumSeconds = 300;
         public readonly string Name;
         public readonly string MasterPath;
+        // Исходный файл, если в нём есть видео: тогда экспорт накладывает графику поверх этого видео.
+        public readonly string VideoPath;
         public readonly byte[] Preview;
         public readonly AudioAnalysis Analysis;
         private readonly string scratch;
         public double Duration { get { return (double)(Preview.Length / BytesPerSampleFrame) / PreviewRate; } }
 
-        private AudioTrack(string name, string scratch, string masterPath, byte[] pcm, AudioAnalysis analysis)
+        private AudioTrack(string name, string scratch, string masterPath, byte[] pcm, AudioAnalysis analysis, string videoPath)
         {
+            VideoPath = videoPath;
             Name = name;
             this.scratch = scratch;
             MasterPath = masterPath;
@@ -121,7 +141,8 @@ namespace VoiceGeometry
                 byte[] pcm = File.ReadAllBytes(preview);
                 TryDelete(preview);
                 AudioAnalysis analysis = AudioAnalysis.Build(pcm, progress, token);
-                return new AudioTrack(Path.GetFileNameWithoutExtension(path), scratch, master, pcm, analysis);
+                string video = Ffmpeg.HasVideo(executable, Path.GetFullPath(path)) ? Path.GetFullPath(path) : null;
+                return new AudioTrack(Path.GetFileNameWithoutExtension(path), scratch, master, pcm, analysis, video);
             }
             catch
             {

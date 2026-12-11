@@ -31,7 +31,7 @@ namespace VoiceGeometry
         private readonly CheckBox follow = Theme.Check("Цвет следует за спектром");
         private readonly Button open = Theme.Button("Открыть аудио…", true), play = Theme.Button("Играть", false),
             export = Theme.Button("Экспортировать", true), output = Theme.Button("Открыть папку", false),
-            logoButton = Theme.Button("Логотип PNG…", false);
+            logoButton = Theme.Button("Логотип PNG…", false), reels = Theme.Button("Ролик для Reels", true);
         private readonly Label filename = Theme.Label("Запись не выбрана", Theme.Normal, Theme.Muted, ContentAlignment.MiddleRight),
             timeLabel = Theme.Label("0:00 / 0:00", Theme.Small, Theme.Text, ContentAlignment.MiddleRight),
             measure = Theme.Label("Загрузите аудиозапись для предпросмотра со звуком", Theme.Small, Theme.Muted, ContentAlignment.MiddleLeft),
@@ -54,7 +54,9 @@ namespace VoiceGeometry
         private string inputDirectory, lastOutput;
 
         private static readonly string[] ModeNames = { "Мандала", "Фигуры Хладни", "Звуковое поле",
-            "Водная киматика", "Фрактальная геометрия", "Живая геометрия", "Авто" };
+            "Водная киматика", "Фрактальная геометрия", "Живая геометрия", "Авто",
+            "Живой фрактал (видеокарта)", "Живая киматика (видеокарта)",
+            "Полёт сквозь фрактал (видеокарта)", "Кино: смена планов (видеокарта)" };
         private static readonly string[] TuningNames =
             { "Чувствительность к обертонам", "Скорость", "Детализация", "Яркость", "Свечение", "Количество частиц" };
 
@@ -113,10 +115,12 @@ namespace VoiceGeometry
 
         private Control Header()
         {
-            var head = Table(4, 1, Theme.Page);
+            var head = Table(5, 1, Theme.Page);
+            head.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
             head.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 54));
             head.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 351));
             head.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
+            head.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 185));
             head.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 159));
             var mark = new Emblem { Dock = DockStyle.Fill, Margin = new Padding(0, 8, 8, 14), BackColor = Theme.Page };
             head.Controls.Add(mark, 0, 0);
@@ -127,7 +131,10 @@ namespace VoiceGeometry
             Add(brand, Theme.Label("Геометрия голоса", Theme.Small, Theme.Muted, ContentAlignment.TopLeft), 0, 1);
             head.Controls.Add(brand, 1, 0);
             Add(head, filename, 2, 0, new Padding(5, 0, 17, 7));
-            Add(head, open, 3, 0, new Padding(0, 11, 0, 17));
+            Add(head, reels, 3, 0, new Padding(0, 11, 12, 17));
+            Add(head, open, 4, 0, new Padding(0, 11, 0, 17));
+            reels.Click += async (s, e) => { if (operation == null) await ExportFiles(true); };
+            hints.SetToolTip(reels, "Один щелчок: режим «Кино», вертикальное видео 9:16, файл сохраняется рядом с записью");
             open.Click += async (s, e) => await PickAudio();
             hints.SetToolTip(open, "Выберите или перетащите аудиофайл в окно (Ctrl+O)");
             return head;
@@ -160,7 +167,7 @@ namespace VoiceGeometry
             card.Controls.Add(top, 0, 0);
             Add(card, preview, 0, 1);
             var transport = Table(3, 1, Theme.Card);
-            transport.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 82));
+            transport.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 96));
             transport.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
             transport.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 91));
             Add(transport, play, 0, 0, new Padding(0, 6, 8, 3));
@@ -234,7 +241,7 @@ namespace VoiceGeometry
                 var block = Table(2, 2, Theme.Card);
                 block.ColumnStyles.Add(new ColumnStyle(SizeType.Percent, 100));
                 block.ColumnStyles.Add(new ColumnStyle(SizeType.Absolute, 54));
-                block.RowStyles.Add(new RowStyle(SizeType.Absolute, 17));
+                block.RowStyles.Add(new RowStyle(SizeType.Absolute, 20));
                 block.RowStyles.Add(new RowStyle(SizeType.Percent, 100));
                 var metric = Theme.Label("0%", Theme.Small, Theme.Accent, ContentAlignment.MiddleRight);
                 Add(block, Theme.Label(TuningNames[i], Theme.Small, Theme.Text, ContentAlignment.MiddleLeft), 0, 0);
@@ -242,7 +249,7 @@ namespace VoiceGeometry
                 Add(block, slider, 0, 1);
                 block.SetColumnSpan(slider, 2);
                 slider.ValueChanged += (s, e) => { metric.Text = slider.Value + "%"; ReadControls(); };
-                Row(body, block, 34);
+                Row(body, block, 37);
             }
             Row(body, logoButton, 37, new Padding(0, 5, 0, 0));
             logoButton.Click += (s, e) => EditLogo();
@@ -430,7 +437,7 @@ namespace VoiceGeometry
             using (var dialog = new OpenFileDialog
             {
                 Title = "Открыть аудиозапись",
-                Filter = "Аудиозаписи|*.wav;*.mp3;*.m4a;*.aac;*.flac;*.ogg;*.oga;*.opus;*.aif;*.aiff;*.wma;*.m4b",
+                Filter = "Аудио и видео|*.wav;*.mp3;*.m4a;*.aac;*.flac;*.ogg;*.oga;*.opus;*.aif;*.aiff;*.wma;*.m4b;*.mp4;*.mov;*.m4v;*.mkv;*.webm;*.avi",
                 CheckFileExists = true, Multiselect = false, RestoreDirectory = true,
                 InitialDirectory = inputDirectory ?? Environment.GetFolderPath(Environment.SpecialFolder.MyMusic)
             })
@@ -506,20 +513,32 @@ namespace VoiceGeometry
             preview.RefreshFrame();
         }
 
-        private async Task ExportFiles()
+        private async Task ExportFiles(bool reelsOnly = false)
         {
             if (audio == null || operation != null) return;
             var formats = new List<VideoFormat>();
             for (int i = 0; i < exportFormats.Length; i++)
                 if (exportFormats[i].Checked) formats.Add(VideoFormat.All[i]);
-            if (formats.Count == 0) return;
-            string folder;
-            try
+            if (reelsOnly)
             {
-                folder = FolderPicker.Choose(this,
-                    lastOutput ?? inputDirectory ?? Environment.GetFolderPath(Environment.SpecialFolder.MyVideos));
+                // Кнопка «Ролик для Reels»: готовый режим «Кино», 9:16, сохранение рядом с записью без вопросов.
+                VisualSettings cinema = Presets.ReelsPreset().Settings.Copy();
+                cinema.Palette = settings.Palette;
+                cinema.Seed = settings.Seed;
+                Apply(cinema);
+                formats = new List<VideoFormat> { VideoFormat.Portrait };
             }
-            catch (Exception exception) { ShowError(exception); return; }
+            if (formats.Count == 0) return;
+            string folder = reelsOnly ? inputDirectory : null;
+            if (folder == null)
+            {
+                try
+                {
+                    folder = FolderPicker.Choose(this,
+                        lastOutput ?? inputDirectory ?? Environment.GetFolderPath(Environment.SpecialFolder.MyVideos));
+                }
+                catch (Exception exception) { ShowError(exception); return; }
+            }
             if (folder == null) return;
             var active = StartWork("Подготовка экспорта…");
             var finished = new List<string>();
@@ -592,6 +611,8 @@ namespace VoiceGeometry
             bool busy = operation != null;
             bool any = Array.Exists(exportFormats, box => box != null && box.Checked);
             open.Enabled = !busy;
+            reels.Enabled = audio != null && !busy;
+            Theme.ButtonColors(reels, reels.Enabled);
             play.Enabled = audio != null && !busy;
             foreach (CheckBox box in exportFormats) if (box != null) box.Enabled = !busy;
             fps.Enabled = !busy;

@@ -57,6 +57,12 @@ $vgSample = (Resolve-Path -LiteralPath '.\Примеры\Sygyt.ogg').ProviderPat
 | [src/VideoExport.cs](src/VideoExport.cs) | `VideoExport.Run()` последовательно рендерит выбранные форматы, передаёт кадры в FFmpeg и сохраняет готовые файлы. |
 | [tests/Checks.cs](tests/Checks.cs), [tests/verify-media.mjs](tests/verify-media.mjs) | Контрольный аудиосигнал, тестовые кадры и ролики, отмена, проверка потоков MP4 и совпадения звука по времени. |
 
+## Рендер на видеокарте
+
+[src/GpuRenderer.cs](src/GpuRenderer.cs) создаёт контекст OpenGL 3.3 в собственном потоке через скрытое окно ([src/Gl.cs](src/Gl.cs), только `opengl32.dll`, без внешних библиотек). `Scene.Draw()` передаёт ему режимы `LivingFractal` и `LivingCymatics`; если контекст не создан, рисуется ближайший режим на CPU. Режим `Cinema` рисует план из списка `Shots` по `VoiceFrame.Seconds`, на переходе рендерит второй план и смешивает их `mix.glsl`; `uDolly` (0..1) двигает камеру внутри плана. Если исходник содержит видео (`AudioTrack.VideoPath`), `VideoExport.Picture()` смешивает кадры с ним фильтром `blend=all_mode=screen`, а `post.glsl` опускает чёрную точку (`uOverlay`). Кадр проходит четыре прохода: сцена в HDR (`fractal.glsl` или `cymatics.glsl`, при экспорте в полуторном разрешении), лучи света (`rays.glsl`), свечение в двух масштабах (`blur.glsl`) и итог (`post.glsl`: ACES, виньетка, дизеринг против полос). Шейдеры лежат в [shaders/](shaders) и встраиваются в EXE при сборке. Общие uniform-переменные и функции описаны в `common.glsl`.
+
+Шейдеры можно отлаживать без Windows: [tools/shader-lab/render.py](tools/shader-lab/render.py) рендерит кадр или ролик через `moderngl` с упрощённым анализом голоса, например `python render.py --shaders ../../shaders --scene fractal --audio ../../Примеры/Sygyt.ogg --still 9 --out frame.png`.
+
 ## Как запись превращается в видео
 
 ```mermaid

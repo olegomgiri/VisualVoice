@@ -22,7 +22,8 @@ namespace VoiceGeometry
         public static readonly VideoFormat[] All = { Portrait, Landscape, Square };
     }
 
-    internal enum VisualMode { Mandala, Chladni, Particles, Water, Fractal, Organic, Auto }
+    // Новые режимы добавляются в конец: индексы записаны в пресетах.
+    internal enum VisualMode { Mandala, Chladni, Particles, Water, Fractal, Organic, Auto, LivingFractal, LivingCymatics, Voyage, Cinema }
     internal enum LogoPosition { BottomRight, BottomLeft, TopRight, TopLeft, Center }
 
     [DataContract]
@@ -130,6 +131,13 @@ namespace VoiceGeometry
             return item;
         }
 
+        // Пресет кнопки «Ролик для Reels»: режим «Кино» со сменой планов.
+        public static Preset ReelsPreset()
+        {
+            return new Preset { Name = "Кино для Reels", Settings = new VisualSettings
+                { Mode = VisualMode.Cinema, Palette = 0, Speed = .38, Detail = .75, Brightness = .78, Glow = .62, Particles = .6 } };
+        }
+
         public static List<Preset> BuiltIn()
         {
             return new List<Preset>
@@ -142,7 +150,16 @@ namespace VoiceGeometry
                 new Preset { Name = "Глубокая вода", Settings = new VisualSettings
                     { Mode = VisualMode.Water, Palette = 2, FollowColor = false, Detail = .61, Speed = .34, Glow = .60 } },
                 new Preset { Name = "Янтарное цветение", Settings = new VisualSettings
-                    { Mode = VisualMode.Organic, Palette = 4, Detail = .58, Speed = .29, Glow = .51 } }
+                    { Mode = VisualMode.Organic, Palette = 4, Detail = .58, Speed = .29, Glow = .51 } },
+                new Preset { Name = "Золотой артефакт", Settings = new VisualSettings
+                    { Mode = VisualMode.LivingFractal, Palette = 0, Speed = .3, Detail = .72, Brightness = .75, Glow = .6, Particles = .6 } },
+                new Preset { Name = "Звёздный кристалл", Settings = new VisualSettings
+                    { Mode = VisualMode.LivingFractal, Palette = 1, Speed = .3, Detail = .8, Brightness = .78, Glow = .66, Particles = .7 } },
+                new Preset { Name = "Поющий песок", Settings = new VisualSettings
+                    { Mode = VisualMode.LivingCymatics, Palette = 0, Speed = .34, Detail = .7, Brightness = .76, Glow = .58, Particles = .65 } },
+                new Preset { Name = "Золотой собор", Settings = new VisualSettings
+                    { Mode = VisualMode.Voyage, Palette = 0, Speed = .38, Detail = .75, Brightness = .78, Glow = .6, Particles = .55 } },
+                ReelsPreset()
             };
         }
     }
