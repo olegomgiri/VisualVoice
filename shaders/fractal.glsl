@@ -19,7 +19,7 @@ float bulb(vec3 p)
         if (i >= iters) break;
         r = length(z);
         if (r > 2.) break;
-        float theta = acos(clamp(z.z / r, -1., 1.)) * power + uTime * .07;
+        float theta = acos(clamp(z.z / r, -1., 1.)) * power + uTime * .15;
         float phi = atan(z.y, z.x) * power;
         dr = pow(r, power - 1.) * power * dr + 1.;
         float zr = pow(r, power);
@@ -55,11 +55,12 @@ void main()
     vec2 sv = uv;
     sv.y -= .08 * step(uRes.x, uRes.y);                 // в вертикальном кадре фигура чуть выше центра
     float form = (uOvertone - 2.) * (.69 + uSensitivity * .51);
-    power = 3.2 + clamp(form * .4, 0., 6.8) + .2 * sin(uTime * .17);
+    // Медленный дрейф формы плюс сильная реакция на обертон, чтобы фигура постоянно «дышала».
+    power = 3.4 + clamp(form * .55, 0., 7.) + 1.1 * sin(uTime * .13) + .5 * sin(uTime * .31 + 1.7) + .8 * uDynamics;
     float live = uPresence * (.35 + .65 * uEnergy);
 
     float dist = 4.7 - .25 * uPitch - .1 * uEnergy + .15 * sin(uTime * .05);
-    mat3 orbit = rotY(uTime * .09) * rotX(.42 + .22 * sin(uTime * .061));
+    mat3 orbit = rotY(uTime * .14) * rotX(.42 + .3 * sin(uTime * .083));
     vec3 ro = orbit * vec3(0, 0, -dist);
     vec3 rd = orbit * normalize(vec3(sv * .62, 1.75));
     vec3 keyDir = normalize(orbit * vec3(-.35, .9, .55));   // свет сверху и из-за фигуры
@@ -73,26 +74,27 @@ void main()
     float t = 0., glow = 0., hit = 0.;
     float bound = dist - 1.4;
     t = max(bound, 0.);
-    for (int i = 0; i < 140; i++)
+    float pixel = 1. / min(uRes.x, uRes.y);
+    for (int i = 0; i < 170; i++)
     {
         vec3 p = ro + rd * t;
         float d = bulb(p);
         glow += exp(-d * 30.) * .006;
-        if (d < .00035 * t) { hit = 1.; break; }
-        t += d * .8;
+        if (d < .5 * pixel * t) { hit = 1.; break; }
+        t += d * .75;
         if (t > dist + 1.6) break;
     }
     float emissive = 0.;
     if (hit > .5)
     {
         vec3 p = ro + rd * t;
-        vec3 n = normalAt(p, .0004 * t);
+        vec3 n = normalAt(p, pixel * t);
         float diff = clamp(dot(n, keyDir), 0., 1.);
         float sh = diff > .01 ? softShadow(p + n * .002, keyDir) : 0.;
         float rim = pow(1. - clamp(dot(n, -rd), 0., 1.), 4.);
         float ao = clamp(pow(trap.w, .55) * 1.15, 0., 1.);
         float tone = clamp(trap.x * 1.4 + trap.z * .3, 0., 1.);
-        vec3 base = mix(palette(tone), uLight, .2) * .6;
+        vec3 base = mix(palette(tone), uLight, .2) * .75;
         vec3 spec = uLight * pow(max(dot(reflect(rd, n), keyDir), 0.), 32.) * sh;
         // Внутренний огонь в глубоких впадинах, разгорается от голоса.
         float cavity = pow(1. - ao, 5.);

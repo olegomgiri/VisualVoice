@@ -25,7 +25,7 @@ namespace VoiceGeometry
                 Directory.CreateDirectory(folder);
                 string wav = Path.Combine(folder, "Harmonic changes.wav");
                 if (command == "signal") WriteReference(wav);
-                string input = command == "real" ? args[2] : wav;
+                string input = command == "real" || command == "preset" ? args[2] : wav;
                 var clock = Stopwatch.StartNew();
                 using (AudioTrack audio = AudioTrack.Open(input, new Reporter<int>(), CancellationToken.None))
                 {
@@ -33,7 +33,19 @@ namespace VoiceGeometry
                     MotionTrack motion = audio.Analysis.CreateMotion(settings.Sensitivity);
                     Console.WriteLine("Analysis: {0:0.00}s ({1:0.00}s audio)", clock.Elapsed.TotalSeconds, audio.Duration);
                     if (command == "signal" || command == "export") CheckSignal(motion);
+                    if (command == "signal") ReportGpu();
                     if (command == "signal") SaveFrames(folder, motion, settings);
+                    if (command == "preset")
+                    {
+                        // preset <аудио> <режим>: готовый пресет этого режима, только 9:16.
+                        var wanted = (VisualMode)Enum.Parse(typeof(VisualMode), args[3]);
+                        foreach (Preset preset in Presets.BuiltIn())
+                            if (preset.Settings.Mode == wanted) { settings = preset.Settings; Console.WriteLine("Preset: " + preset.Name); break; }
+                        Require(settings.Mode == wanted, "No built-in preset uses this mode.");
+                        motion = audio.Analysis.CreateMotion(settings.Sensitivity);
+                        ReportGpu();
+                        Render(folder, audio, motion, settings, command);
+                    }
                     if (command == "export" || command == "real" || command == "cancel" || command == "square")
                     {
                         if (command == "real") SummarizeVoice(audio.Duration, motion);
@@ -43,6 +55,12 @@ namespace VoiceGeometry
                 return 0;
             }
             catch (Exception exception) { Console.Error.WriteLine(exception); return 1; }
+        }
+
+        private static void ReportGpu()
+        {
+            GpuRenderer gpu = GpuRenderer.Shared;
+            Console.WriteLine(gpu != null ? "GPU: " + gpu.Renderer : "GPU unavailable: " + GpuRenderer.Failure);
         }
 
         private static void CheckSignal(MotionTrack motion)
@@ -115,6 +133,7 @@ namespace VoiceGeometry
                 try
                 {
                     VideoFormat[] formats = command == "square" ? new[] { VideoFormat.Square }
+                        : command == "preset" ? new[] { VideoFormat.Portrait }
                         : new[] { VideoFormat.Portrait, VideoFormat.Landscape };
                     VideoExport.Run(track, motion, settings, null, formats, folder, command == "square" ? 60 : 30,
                         progress, files, cancel.Token);

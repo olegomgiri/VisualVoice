@@ -174,7 +174,7 @@ namespace VoiceGeometry
             rays.Use(); common(rays);
             targets.Rays.Bind();
             rays.Set("uRes", targets.Rays.Width, targets.Rays.Height);
-            targets.Scene.Sample(0); rays.Set("uSource", 0);
+            targets.Scene.Sample(0); rays.SetSampler("uSource", 0);
             Gl.glDrawArrays(Gl.TRIANGLES, 0, 3);
             // 3. Свечение: размытие в двух масштабах.
             blur.Use(); common(blur);
@@ -185,10 +185,10 @@ namespace VoiceGeometry
             targets.Output.Bind();
             post.Set("uRes", width, height);
             post.Set("uFrame", frameSeed);
-            targets.Scene.Sample(0); post.Set("uScene", 0);
-            targets.Bloom1[1].Sample(1); post.Set("uBloom1", 1);
-            targets.Bloom2[1].Sample(2); post.Set("uBloom2", 2);
-            targets.Rays.Sample(3); post.Set("uRays", 3);
+            targets.Scene.Sample(0); post.SetSampler("uScene", 0);
+            targets.Bloom1[1].Sample(1); post.SetSampler("uBloom1", 1);
+            targets.Bloom2[1].Sample(2); post.SetSampler("uBloom2", 2);
+            targets.Rays.Sample(3); post.SetSampler("uRays", 3);
             Gl.glDrawArrays(Gl.TRIANGLES, 0, 3);
 
             Gl.glPixelStorei(Gl.PACK_ALIGNMENT, 1);
@@ -203,7 +203,7 @@ namespace VoiceGeometry
         {
             chain[0].Bind();
             blur.Set("uRes", chain[0].Width, chain[0].Height);
-            source.Sample(0); blur.Set("uSource", 0);
+            source.Sample(0); blur.SetSampler("uSource", 0);
             blur.Set("uStep", 1.0 / chain[0].Width, 0);
             blur.Set("uThreshold", threshold);
             Gl.glDrawArrays(Gl.TRIANGLES, 0, 3);
@@ -283,7 +283,8 @@ namespace VoiceGeometry
             }
 
             public void Set(string name, double x) { int l = Location(name); if (l >= 0) Gl.Uniform1f(l, (float)x); }
-            public void Set(string name, int x) { int l = Location(name); if (l >= 0) Gl.Uniform1i(l, x); }
+            // Отдельное имя нужно намеренно: glUniform1i для float-переменной даёт GL_INVALID_OPERATION (0x502).
+            public void SetSampler(string name, int x) { int l = Location(name); if (l >= 0) Gl.Uniform1i(l, x); }
             public void Set(string name, double x, double y) { int l = Location(name); if (l >= 0) Gl.Uniform2f(l, (float)x, (float)y); }
 
             // Цвета палитры передаются в линейном пространстве, чтобы свет складывался физически правдоподобно.

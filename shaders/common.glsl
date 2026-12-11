@@ -70,7 +70,7 @@ vec3 motes(vec2 uv, float t, vec3 tint)
         if (h > .35 + .4 * (1. - uDensity)) {
             vec2 o = vec2(hash12(cell + 3.1), hash12(cell + 7.7)) - .5;
             o += .25 * vec2(sin(t * .7 + h * 40.), cos(t * .5 + h * 30.));
-            float d = length(f - o * .6);
+            float d = length(f - o * .46);   // пылинка целиком помещается в свою ячейку
             float size = .035 + .05 * (L == 0 ? 2.2 : 1.) * hash12(cell + 1.3);
             float soft = L == 0 ? .5 : .15;            // ближний слой размыт (глубина резкости)
             float disc = smoothstep(size, size * soft, d);
